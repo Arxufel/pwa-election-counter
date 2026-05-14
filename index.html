@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="เว็บแอปช่วยนับคะแนนสำรองหน้าหน่วยเลือกตั้ง ใช้งานแบบ Local-only / Offline-first" />
+  <title>ช่วยนับคะแนนสำรองหน้าหน่วยเลือกตั้ง</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">Local-only / Offline-first</div>
+        <h1>ช่วยนับคะแนนสำรองหน้าหน่วยเลือกตั้ง</h1>
+      </div>
+      <div id="installWrap" class="install-wrap hidden">
+        <button id="installBtn" class="btn btn-secondary">ติดตั้งแอป</button>
+      </div>
+    </header>
+
+    <section class="notice">
+      <strong>หมายเหตุ:</strong>
+      ข้อมูลนี้ใช้เพื่อการตรวจทานกับกระดานหน้าหน่วยเท่านั้น ไม่ใช่ผลคะแนนอย่างเป็นทางการ
+    </section>
+
+    <main>
+      <section id="setupView" class="view">
+        <div class="card">
+          <div class="card-header">
+            <h2>1) ตั้งค่าหน่วยเลือกตั้ง</h2>
+            <p>กรอกข้อมูลพื้นฐานและรายชื่อผู้สมัครก่อนเริ่มนับคะแนน</p>
+          </div>
+
+          <div class="form-grid">
+            <label>
+              จังหวัด / เขตพื้นที่
+              <input id="province" type="text" placeholder="เช่น กรุงเทพมหานคร" autocomplete="off" />
+            </label>
+
+            <label>
+              สถานที่เลือกตั้ง
+              <input id="locationName" type="text" placeholder="เช่น อาคาร..." autocomplete="off" />
+            </label>
+
+            <label>
+              หน่วยเลือกตั้ง
+              <input id="unitId" type="text" placeholder="เช่น BKK-001-01" autocomplete="off" />
+            </label>
+
+            <label>
+              ประเภทการเลือกตั้ง
+              <select id="electionType">
+                <option value="ฝ่ายนายจ้าง">ฝ่ายนายจ้าง</option>
+                <option value="ฝ่ายผู้ประกันตน">ฝ่ายผู้ประกันตน</option>
+              </select>
+            </label>
+
+            <label class="wide">
+              ชื่อเจ้าหน้าที่ผู้บันทึก
+              <input id="officerName" type="text" placeholder="ระบุชื่อเจ้าหน้าที่" autocomplete="off" />
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header split">
+            <div>
+              <h2>2) รายชื่อผู้สมัคร</h2>
+              <p>เพิ่ม/แก้ไขรายชื่อผู้สมัคร เรียงตามหมายเลข</p>
+            </div>
+            <button id="addCandidateBtn" class="btn btn-secondary">+ เพิ่มผู้สมัคร</button>
+          </div>
+
+          <div id="candidateRows" class="candidate-rows"></div>
+
+          <div class="actions">
+            <button id="startBtn" class="btn btn-primary">เริ่มนับคะแนน</button>
+            <button id="loadSampleBtn" class="btn btn-secondary">ใส่ตัวอย่าง 10 เบอร์</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="countView" class="view hidden">
+        <div class="sticky-status">
+          <div>
+            <div class="eyebrow">กำลังนับคะแนนสำรอง</div>
+            <h2 id="unitTitle">หน่วยเลือกตั้ง</h2>
+            <p id="unitMeta"></p>
+          </div>
+          <div class="score-total">
+            <span>รวมคะแนน</span>
+            <strong id="totalScoreTop">0</strong>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <button id="undoBtn" class="btn btn-warning">ย้อนกลับล่าสุด</button>
+          <button id="historyBtn" class="btn btn-secondary">ประวัติ</button>
+          <button id="summaryBtn" class="btn btn-primary">สรุปผล</button>
+          <button id="lockBtn" class="btn btn-secondary">ล็อกหน้าจอ</button>
+        </div>
+
+        <div id="candidateCards" class="candidate-cards"></div>
+      </section>
+
+      <section id="summaryView" class="view hidden">
+        <div class="card">
+          <div class="card-header split">
+            <div>
+              <h2>สรุปผลคะแนนสำรอง</h2>
+              <p id="summaryMeta"></p>
+            </div>
+            <button id="backToCountBtn" class="btn btn-secondary">กลับไปนับคะแนน</button>
+          </div>
+
+          <div id="scoreSummary" class="summary-list"></div>
+
+          <div class="summary-total">
+            <span>คะแนนรวมผู้สมัครทั้งหมด</span>
+            <strong id="totalScoreSummary">0</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>ตรวจยอดบัตร</h2>
+            <p>ใช้ตรวจทานกับกระดาน/แบบฟอร์มหน้าหน่วย</p>
+          </div>
+
+          <div class="form-grid">
+            <label>
+              จำนวนผู้มาใช้สิทธิ
+              <input id="voterCount" type="number" min="0" inputmode="numeric" />
+            </label>
+            <label>
+              จำนวนบัตรดี
+              <input id="goodBallot" type="number" min="0" inputmode="numeric" />
+            </label>
+            <label>
+              จำนวนบัตรเสีย
+              <input id="badBallot" type="number" min="0" inputmode="numeric" />
+            </label>
+            <label>
+              จำนวนบัตรเสียบางส่วน
+              <input id="partialBadBallot" type="number" min="0" inputmode="numeric" />
+            </label>
+            <label>
+              จำนวนบัตรไม่ประสงค์ลงคะแนน
+              <input id="noVoteBallot" type="number" min="0" inputmode="numeric" />
+            </label>
+          </div>
+
+          <div id="checkResult" class="check-result"></div>
+
+          <div class="actions">
+            <button id="saveBallotBtn" class="btn btn-primary">บันทึกยอดตรวจทาน</button>
+            <button id="copySummaryBtn" class="btn btn-secondary">คัดลอกสรุป</button>
+            <button id="exportCsvBtn" class="btn btn-secondary">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="card danger-zone">
+          <div class="card-header">
+            <h2>ล้างข้อมูล</h2>
+            <p>ใช้เมื่อทดสอบเสร็จหรือเริ่มใหม่เท่านั้น</p>
+          </div>
+          <button id="resetBtn" class="btn btn-danger">ล้างข้อมูลทั้งหมด</button>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="historyDialog" class="dialog">
+      <div class="dialog-header">
+        <h2>ประวัติการกดคะแนน</h2>
+        <button id="closeHistoryBtn" class="icon-btn">×</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </dialog>
+
+    <dialog id="lockDialog" class="dialog lock-dialog">
+      <div class="dialog-header">
+        <h2>ล็อกหน้าจอแล้ว</h2>
+      </div>
+      <p>แตะปุ่มด้านล่างเพื่อปลดล็อก ป้องกันการกดคะแนนโดยไม่ตั้งใจ</p>
+      <button id="unlockBtn" class="btn btn-primary full">ปลดล็อก</button>
+    </dialog>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
